@@ -27,6 +27,7 @@ type Content struct {
 	Devices               []BaseStation `json:"devices"`
 	CheckInterval         int           `json:"checkInterval"`
 	FollowSteamVR         bool          `json:"followSteamVR"`
+	CheckHMDConnected     bool          `json:"checkHMDConnected"`
 	CheckTrackerConnected bool          `json:"checkTrackerConnected"`
 	MinTrackerCount       int           `json:"minTrackerCount"`
 	ShutdownWaiting       int           `json:"shutdownWaiting"`

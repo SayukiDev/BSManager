@@ -26,6 +26,7 @@ const theme = useThemeStore()
 /** フォームで編集する項目のみ。devices / setuped は保存時に現在値を引き継ぐ */
 interface Form {
   followSteamVR: boolean
+  checkHMDConnected: boolean
   checkTrackerConnected: boolean
   minTrackerCount: number | null
   checkInterval: number | null
@@ -36,6 +37,7 @@ interface Form {
 function fromSettings(s: cfg.Content | null): Form {
   return {
     followSteamVR: s?.followSteamVR ?? true,
+    checkHMDConnected: s?.checkHMDConnected ?? false,
     checkTrackerConnected: s?.checkTrackerConnected ?? true,
     minTrackerCount: s?.minTrackerCount ?? 2,
     checkInterval: s?.checkInterval ?? 5,
@@ -78,6 +80,7 @@ async function save() {
     await app.saveSettings({
       ...app.settings,
       followSteamVR: form.followSteamVR,
+      checkHMDConnected: form.checkHMDConnected,
       checkTrackerConnected: form.checkTrackerConnected,
       minTrackerCount: form.minTrackerCount ?? 0,
       checkInterval: form.checkInterval ?? 1,
@@ -112,6 +115,9 @@ onMounted(async () => {
           <NAlert v-if="form.followSteamVR" type="info" :show-icon="false">
             有効時はホームの電源スイッチは無効になり、SteamVR の起動状態に合わせて自動で切り替わります
           </NAlert>
+          <NFormItem label="HMD 接続を確認">
+            <NSwitch v-model:value="form.checkHMDConnected" />
+          </NFormItem>
           <NFormItem label="トラッカー接続を確認">
             <NSwitch v-model:value="form.checkTrackerConnected" />
           </NFormItem>

@@ -54,6 +54,9 @@ onMounted(() => {
             <template v-if="app.powerChanging">（ベースステーションに反映中…）</template>
           </NText>
           <NText :depth="3">SteamVR {{ status?.steamVRRunning ? '起動中' : '停止中' }}</NText>
+          <NText v-if="settings?.checkHMDConnected && status?.steamVRRunning" :depth="3">
+            HMD {{ status?.hmdConnected ? '接続中' : '未接続' }}
+          </NText>
           <NText v-if="settings?.checkTrackerConnected && status?.steamVRRunning" :depth="3">
             トラッカー {{ status?.trackerCount ?? 0 }} 台
           </NText>
@@ -129,6 +132,7 @@ onMounted(() => {
       <NText :depth="3">
         {{ app.followSteamVR ? 'SteamVR の起動状態に追従して電源を制御します' : '手動で電源を切り替えます' }}
       </NText>
+      <NText :depth="3">HMD 接続確認: {{ settings?.checkHMDConnected ? '有効' : '無効' }}</NText>
       <NText :depth="3">
         トラッカー接続確認:
         {{ settings?.checkTrackerConnected ? `有効（最小 ${settings?.minTrackerCount ?? 0} 台）` : '無効' }}

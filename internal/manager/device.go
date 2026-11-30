@@ -10,6 +10,10 @@ func (m *Manager) GetTrackerCount() int {
 	return m.trackerCount
 }
 
+func (m *Manager) IsHMDConnected() bool {
+	return m.hmdConnected.Load()
+}
+
 func (m *Manager) SetStatus(isActive bool) error {
 	m.powerOn.Store(isActive)
 	m.onStatusChanging(isActive)

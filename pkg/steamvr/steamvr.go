@@ -1,28 +1,25 @@
-// Package steamvr は SteamVR が実行中かをプロセスの有無で判定する。
 package steamvr
 
-import "strings"
+import "errors"
 
-var ProcessNames = []string{
-	"vrserver.exe",
-	"vrmonitor.exe",
+var (
+	ErrNotRunning  = errors.New("steamvr: not running")
+	ErrUnavailable = errors.New("steamvr: openvr runtime is not available")
+)
+
+type Devices struct {
+	HMDs        int
+	StandbyHMDs int
+	Controllers int
+	Trackers    int
+	References  int
 }
 
 func IsRunning() bool {
-	names, err := listProcessNames()
-	if err != nil {
-		return false
-	}
-	return matchAny(names)
+	_, err := Query()
+	return err == nil
 }
 
-func matchAny(running []string) bool {
-	for _, r := range running {
-		for _, want := range ProcessNames {
-			if strings.EqualFold(r, want) {
-				return true
-			}
-		}
-	}
-	return false
+func Query() (Devices, error) {
+	return query()
 }

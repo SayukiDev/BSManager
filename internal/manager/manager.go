@@ -20,6 +20,7 @@ type Manager struct {
 	trackerCount     int
 	steamVRActive    bool
 	powerOn          atomic.Bool
+	hmdConnected     atomic.Bool
 	inited           atomic.Bool
 	onStatusChanged  func(bool)
 	onStatusChanging func(bool)

@@ -3,6 +3,7 @@ module BSManager
 go 1.26.0
 
 require (
+	github.com/ebitengine/purego v0.11.3
 	github.com/wailsapp/wails/v3 v3.0.0
 	go.uber.org/zap v1.28.0
 	tinygo.org/x/bluetooth v0.16.0

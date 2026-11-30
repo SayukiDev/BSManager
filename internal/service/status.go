@@ -16,6 +16,7 @@ type Status struct {
 	SteamVRRunning bool     `json:"steamVRRunning"`
 	ManagerRunning bool     `json:"managerRunning"`
 	TrackerCount   int      `json:"trackerCount"`
+	HMDConnected   bool     `json:"hmdConnected"`
 	Devices        []settings.BaseStation `json:"devices"`
 }
 
@@ -31,6 +32,9 @@ func (s *Service) GetStatus() Status {
 	}
 	if c.CheckTrackerConnected {
 		st.TrackerCount = s.M.GetTrackerCount()
+	}
+	if c.CheckHMDConnected {
+		st.HMDConnected = s.M.IsHMDConnected()
 	}
 	return st
 }

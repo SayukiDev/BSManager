@@ -3,8 +3,6 @@ package manager
 import (
 	"BSManager/log"
 	"BSManager/pkg/steamvr"
-	"BSManager/pkg/tracker"
-	"context"
 	"time"
 
 	"go.uber.org/zap"
@@ -26,13 +24,17 @@ func (m *Manager) checkStatus() (bool, error) {
 		return false, nil
 	}
 	m.steamVRActive = true
-	if m.sets.CheckTrackerConnected {
-		ts, err := tracker.Detect(context.Background())
+	if m.sets.CheckHMDConnected || m.sets.CheckTrackerConnected {
+		ds, err := steamvr.Query()
 		if err != nil {
 			return false, err
 		}
-		m.trackerCount = ts.Count()
-		if ts.Count() < m.sets.MinTrackerCount {
+		m.hmdConnected.Store(ds.HMDs > 0)
+		m.trackerCount = ds.Trackers + ds.Controllers
+		if m.sets.CheckHMDConnected && ds.HMDs < 1 {
+			return false, nil
+		}
+		if m.sets.CheckTrackerConnected && m.trackerCount < m.sets.MinTrackerCount {
 			return false, nil
 		}
 	}
