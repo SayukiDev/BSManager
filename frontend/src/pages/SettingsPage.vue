@@ -14,7 +14,7 @@ import {
   NSwitch,
   NText,
 } from 'naive-ui'
-import type { settings as cfg } from '../../wailsjs/go/models'
+import type { settings as cfg } from '../api/app'
 import * as api from '../api/app'
 import { getMessage } from '../plugins/discrete'
 import { useAppStore } from '../stores/app'

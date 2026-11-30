@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, h } from 'vue'
 import { NDataTable, NEmpty, NTag, type DataTableColumns, type DataTableRowKey } from 'naive-ui'
-import type { service } from '../../wailsjs/go/models'
+import type { service } from '../api/app'
 
 type Row = service.BaseStation
 

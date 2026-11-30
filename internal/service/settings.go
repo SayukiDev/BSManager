@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"slices"
 
-	bs "github.com/SayukiDev/BasestationApiGo"
+	bs "BSManager/pkg/basestation"
 	"go.uber.org/zap"
 	"tinygo.org/x/bluetooth"
 )

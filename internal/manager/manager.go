@@ -1,10 +1,13 @@
 package manager
 
 import (
+	"BSManager/log"
 	"BSManager/settings"
 	"errors"
 	"sync"
 	"sync/atomic"
+
+	"go.uber.org/zap"
 )
 
 var ErrInvalidInterval = errors.New("manager: check interval must be >= 1")
@@ -43,11 +46,9 @@ func (m *Manager) Start() error {
 		m.inited.Store(true)
 		s, err := m.checkStatus()
 		if err != nil {
-			return err
-		}
-		err = m.SetStatus(s)
-		if err != nil {
-			return err
+			log.Error("check status error", zap.Error(err))
+		} else if err = m.SetStatus(s); err != nil {
+			log.Error("sync power error", zap.Error(err))
 		}
 	}
 	closeC := make(chan struct{})

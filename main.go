@@ -8,9 +8,6 @@ import (
 	"embed"
 	"path/filepath"
 
-	"github.com/wailsapp/wails/v2"
-	"github.com/wailsapp/wails/v2/pkg/options"
-	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"go.uber.org/zap"
 )
 
@@ -40,28 +37,7 @@ func main() {
 	c := sets.GetContent()
 	log.SetLogLevel(c.LogLevel)
 	svc := service.NewService(sets)
-	a := app.NewApp(svc, trayIcon)
-	err = wails.Run(&options.App{
-		Title:     "BSManager",
-		Width:     1200,
-		Height:    860,
-		MinWidth:  800,
-		MinHeight: 500,
-		AssetServer: &assetserver.Options{
-			Assets: assets,
-		},
-		OnStartup:  a.Startup,
-		OnShutdown: a.Shutdown,
-		Frameless:  true,
-		Bind: []any{
-			a,
-		},
-		SingleInstanceLock: &options.SingleInstanceLock{
-			UniqueId:               "b7c9e5d2-4f61-4a8e-9c3b-2d7f0e1a6b58",
-			OnSecondInstanceLaunch: a.OnSecondInstanceLaunch,
-		},
-	})
-	if err != nil {
+	if err := app.Run(svc, assets, trayIcon); err != nil {
 		log.Error("wails run error", zap.Error(err))
 	}
 }

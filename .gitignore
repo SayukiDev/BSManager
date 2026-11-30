@@ -1,4 +1,7 @@
-build/bin/
-build/windows/installer/tmp/
+.task
+bin/
+build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
+build/windows/nsis/tmp/
+*.syso
 .idea/
 *.log

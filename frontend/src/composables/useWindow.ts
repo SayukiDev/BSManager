@@ -1,21 +1,14 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import {
-  WindowCenter,
-  WindowIsMaximised,
-  WindowMinimise,
-  WindowSetSize,
-  WindowToggleMaximise,
-} from '../../wailsjs/runtime/runtime'
-import * as api from '../api/app'
+import { Window } from '@wailsio/runtime'
 
 export interface WindowSize {
   width: number
   height: number
 }
 
-/** main.go の Width/Height と合わせる */
+/** internal/app/app.go の windowWidth/windowHeight と合わせる */
 export const MAIN_SIZE: WindowSize = { width: 1200 , height: 860 }
-/** セットアップ画面用のコンパクトサイズ（main.go の MinWidth/MinHeight 以上にする） */
+/** セットアップ画面用のコンパクトサイズ（internal/app/app.go の windowMinWidth/windowMinHeight 以上にする） */
 export const SETUP_SIZE: WindowSize = { width: 720, height: 620 }
 
 /** タイトルバー用のウィンドウ操作 */
@@ -24,7 +17,7 @@ export function useWindowControls() {
 
   async function refresh() {
     try {
-      isMaximised.value = await WindowIsMaximised()
+      isMaximised.value = await Window.IsMaximised()
     } catch {
       /* Wails 外（ブラウザ）で開いた場合 */
     }
@@ -38,39 +31,39 @@ export function useWindowControls() {
     window.removeEventListener('resize', refresh)
   })
 
-  function minimise() {
+  async function minimise() {
     try {
-      WindowMinimise()
+      await Window.Minimise()
     } catch {
       /* ignore */
     }
   }
-  function toggleMaximise() {
+  async function toggleMaximise() {
     try {
-      WindowToggleMaximise()
+      await Window.ToggleMaximise()
     } catch {
       /* ignore */
     }
     void refresh()
   }
-  /** ウィンドウを閉じる＝Go 側でウィンドウを隠してバックグラウンドで動作を続ける（復帰・終了はタスクトレイから） */
-  async function hide() {
+  /** ウィンドウを破棄する。アプリはタスクトレイに残り、トレイから開くと新しいウィンドウが作られる */
+  async function close() {
     try {
-      await api.HideWindow()
+      await Window.Close()
     } catch {
       /* ignore */
     }
   }
 
-  return { isMaximised, minimise, toggleMaximise, hide }
+  return { isMaximised, minimise, toggleMaximise, close }
 }
 
 /** 最大化中でなければウィンドウサイズを変更して中央に置く */
 export async function applyWindowSize(size: WindowSize) {
   try {
-    if (await WindowIsMaximised()) return
-    WindowSetSize(size.width, size.height)
-    WindowCenter()
+    if (await Window.IsMaximised()) return
+    await Window.SetSize(size.width, size.height)
+    await Window.Center()
   } catch (e) {
     console.warn('window resize skipped', e)
   }

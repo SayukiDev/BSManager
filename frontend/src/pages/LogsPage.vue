@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { NButton, NCard, NFlex, NLog, NSelect, NSwitch, NText, type LogInst } from 'naive-ui'
-import { BrowserOpenURL } from '../../wailsjs/runtime/runtime'
 import * as api from '../api/app'
 import { getMessage } from '../plugins/discrete'
 
@@ -29,11 +28,9 @@ async function refresh() {
   }
 }
 
-function openLogFolder() {
-  const dir = logPath.value.replace(/[\\/][^\\/]*$/, '')
-  if (!dir) return
+async function openLogFolder() {
   try {
-    BrowserOpenURL('file:///' + dir.replace(/\\/g, '/'))
+    await api.OpenLogDir()
   } catch (e) {
     getMessage().error(api.toError(e))
   }

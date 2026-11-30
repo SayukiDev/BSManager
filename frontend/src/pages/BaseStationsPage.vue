@@ -14,7 +14,7 @@ import {
   NTooltip,
   type DataTableColumns,
 } from 'naive-ui'
-import type { settings as cfg } from '../../wailsjs/go/models'
+import type { settings as cfg } from '../api/app'
 import ScanResultTable from '../components/ScanResultTable.vue'
 import PowerStateTag from '../components/PowerStateTag.vue'
 import * as api from '../api/app'
@@ -54,7 +54,7 @@ watch(
 onMounted(() => {
   scan.bindEvents()
   void scan.sync()
-  if (app.enabledDevices.length) void app.refreshPowerState()
+  if (app.devices.length) void app.refreshPowerStateAll()
 })
 
 onBeforeUnmount(() => {
@@ -88,7 +88,7 @@ async function setPower(addr: string, on: boolean) {
   try {
     await app.setPowerSome(on, [addr])
     getMessage().success(`${addr} を${on ? 'ON' : 'OFF'}にしました`)
-    window.setTimeout(() => void app.refreshPowerState(), 1500)
+    window.setTimeout(() => void app.refreshPowerStateAll(), 1500)
   } catch {
     /* ストア側でトースト済み */
   } finally {
@@ -147,10 +147,7 @@ const columns = computed<DataTableColumns<cfg.BaseStation>>(() => [
     title: '状態',
     key: 'state',
     width: 110,
-    render: (row) =>
-      row.enable
-        ? h(PowerStateTag, { state: app.powerStates[row.addr] })
-        : h(NText, { depth: 3, style: 'font-size: 12px' }, () => '制御対象外'),
+    render: (row) => h(PowerStateTag, { state: app.powerStates[row.addr] }),
   },
   {
     title: '操作',
@@ -164,7 +161,7 @@ const columns = computed<DataTableColumns<cfg.BaseStation>>(() => [
             size: 'small',
             type: 'primary',
             secondary: true,
-            disabled: !row.enable || powering.value !== null,
+            disabled: powering.value !== null,
             loading: powering.value?.addr === row.addr && powering.value.on,
             onClick: () => setPower(row.addr, true),
           },
@@ -175,7 +172,7 @@ const columns = computed<DataTableColumns<cfg.BaseStation>>(() => [
           {
             size: 'small',
             secondary: true,
-            disabled: !row.enable || powering.value !== null,
+            disabled: powering.value !== null,
             loading: powering.value?.addr === row.addr && !powering.value.on,
             onClick: () => setPower(row.addr, false),
           },
@@ -183,7 +180,7 @@ const columns = computed<DataTableColumns<cfg.BaseStation>>(() => [
         ),
         h(
           NButton,
-          { size: 'small', disabled: !row.enable, loading: identifying.value === row.addr, onClick: () => identify(row.addr) },
+          { size: 'small', loading: identifying.value === row.addr, onClick: () => identify(row.addr) },
           () => '識別',
         ),
         h(
@@ -251,8 +248,8 @@ const columns = computed<DataTableColumns<cfg.BaseStation>>(() => [
           <NButton
             size="small"
             :loading="app.powerStatesLoading"
-            :disabled="!app.enabledDevices.length || applying"
-            @click="app.refreshPowerState()"
+            :disabled="!app.devices.length || applying"
+            @click="app.refreshPowerStateAll()"
           >
             状態を更新
           </NButton>

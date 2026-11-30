@@ -2,10 +2,8 @@ package app
 
 import (
 	"BSManager/internal/service"
-	"BSManager/log"
 	"BSManager/settings"
-
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"path/filepath"
 )
 
 func (a *App) GetSettings() settings.Content {
@@ -40,6 +38,10 @@ func (a *App) GetPowerState() (map[string]string, error) {
 	return a.svc.GetPowerState()
 }
 
+func (a *App) GetPowerStateSome(addrs []string) (map[string]string, error) {
+	return a.svc.GetPowerStateSome(addrs...)
+}
+
 func (a *App) SetPower(on bool) error {
 	return a.svc.SetPower(on)
 }
@@ -72,36 +74,6 @@ func (a *App) GetScanedBaseStations() []service.BaseStation {
 	return a.svc.GetScanedBaseStations()
 }
 
-func (a *App) HideWindow() {
-	a.ctxMu.RLock()
-	ctx := a.ctx
-	a.ctxMu.RUnlock()
-	if ctx == nil {
-		return
-	}
-	runtime.WindowHide(ctx)
-	log.Info("window hidden, running in background")
-}
-
-func (a *App) ShowWindow() {
-	a.ctxMu.RLock()
-	ctx := a.ctx
-	a.ctxMu.RUnlock()
-	if ctx == nil {
-		return
-	}
-	if runtime.WindowIsMinimised(ctx) {
-		runtime.WindowUnminimise(ctx)
-	}
-	runtime.WindowShow(ctx)
-}
-
-func (a *App) Quit() {
-	a.ctxMu.RLock()
-	ctx := a.ctx
-	a.ctxMu.RUnlock()
-	if ctx == nil {
-		return
-	}
-	runtime.Quit(ctx)
+func (a *App) OpenLogDir() error {
+	return a.app.Env.OpenFileManager(filepath.Dir(a.svc.GetLogPath()), false)
 }

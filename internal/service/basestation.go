@@ -2,14 +2,10 @@ package service
 
 import (
 	"BSManager/log"
-	"errors"
-	"strings"
+	bs "BSManager/pkg/basestation"
 
-	bs "github.com/SayukiDev/BasestationApiGo"
 	"go.uber.org/zap"
 )
-
-var ErrScanInProgress = errors.New("scan is already in progress")
 
 type BaseStation struct {
 	Name string `json:"name"`
@@ -31,44 +27,32 @@ func (s *Service) SetOnScanStopped(f func(error)) {
 	s.onScanStopped = f
 }
 
-func (s *Service) StartScan() error {
-	if !s.scanning.CompareAndSwap(false, true) {
-		return ErrScanInProgress
+func (s *Service) handleScanStopped(err error) {
+	s.scanning.Store(false)
+	if err != nil {
+		log.Error("scan failed", zap.Error(err))
+	} else {
+		log.Info("scan finished")
 	}
+	s.onScanStopped(err)
+}
+
+func (s *Service) StartScan() error {
 	s.scanning.Store(true)
 	log.Info("realtime scan start")
-	bs.SetOnScanDeviceUpdate(func(_ bs.DeviceInfo) {
-		s.onScanUpdate()
-	})
-	bs.SetOnScanDeviceFailed(func(err error) {
-		if !s.scanning.CompareAndSwap(true, false) {
-			return
-		}
-		bs.SetOnScanDeviceUpdate(func(bs.DeviceInfo) {})
-		log.Error("realtime scan failed", zap.Error(err))
-		s.onScanStopped(err)
-	})
-	err := bs.Scanning()
-	if err != nil {
+	if err := bs.Scanning(0); err != nil {
+		s.scanning.Store(bs.IsScanning())
 		log.Error("realtime scan error", zap.Error(err))
-	} else {
-		log.Info("realtime scan finished")
-	}
-	if err != nil {
-		s.onScanStopped(err)
-		s.scanning.Store(false)
 		return err
 	}
 	return nil
 }
 
 func (s *Service) StopScan() error {
-	if !s.scanning.CompareAndSwap(true, false) {
-		return nil
-	}
 	err := bs.StopScanning()
-	bs.SetOnScanDeviceUpdate(func(bs.DeviceInfo) {})
-	s.onScanStopped(err)
+	if err != nil {
+		log.Warn("stop scanning error", zap.Error(err))
+	}
 	return err
 }
 
@@ -79,7 +63,7 @@ func (s *Service) GetScanedBaseStations() []BaseStation {
 		bss = append(bss, BaseStation{
 			Name: b.Name,
 			Addr: b.Addr,
-			RSSI: int(b.RSSi),
+			RSSI: int(b.RSSI),
 		})
 	}
 	return bss
@@ -102,6 +86,19 @@ func (s *Service) GetPowerState() (map[string]string, error) {
 	return states, nil
 }
 
+func (s *Service) GetPowerStateSome(addr ...string) (map[string]string, error) {
+	s.opMu.Lock()
+	defer s.opMu.Unlock()
+	states, err := bs.GetPowerStateSome(addr...)
+	if err != nil {
+		if len(states) == 0 {
+			return nil, err
+		}
+		log.Warn("get power state partial error", zap.Error(err))
+	}
+	return states, nil
+}
+
 func (s *Service) SetPower(on bool) error {
 	s.opMu.Lock()
 	defer s.opMu.Unlock()
@@ -115,14 +112,7 @@ func (s *Service) SetPower(on bool) error {
 func (s *Service) SetPowerSome(on bool, addr ...string) error {
 	s.opMu.Lock()
 	defer s.opMu.Unlock()
-	if on {
-		if err := bs.SetPowerSome(bs.PwrBooting, addr...); err != nil {
-			log.Error("set power error", zap.Bool("on", on), zap.Error(err))
-			return err
-		}
-		return nil
-	}
-	if err := bs.SetPowerSome(bs.PwrSleep, addr...); err != nil {
+	if err := bs.SetPowerSome(on, addr...); err != nil {
 		log.Error("set power error", zap.Bool("on", on), zap.Error(err))
 		return err
 	}
@@ -132,5 +122,5 @@ func (s *Service) SetPowerSome(on bool, addr ...string) error {
 func (s *Service) Identify(addr string) error {
 	s.opMu.Lock()
 	defer s.opMu.Unlock()
-	return bs.Identify(strings.ToUpper(strings.TrimSpace(addr)))
+	return bs.Identify(addr)
 }

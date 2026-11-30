@@ -21,9 +21,9 @@ Valve BaseStation電源制御用ツール
 ## ビルド
 ``` bash
 # 通常ビルド
-wails build
+wails3 build
 # インストーラー作成
-wails build -nsis
+wails3 package
 ```
 
 ## ライセンス

@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { EventsOff, EventsOn } from '../../wailsjs/runtime/runtime'
-import type { service as svc, settings as cfg } from '../../wailsjs/go/models'
+import { Events } from '@wailsio/runtime'
+import type { service as svc, settings as cfg } from '../api/app'
 import * as api from '../api/app'
 import { getMessage } from '../plugins/discrete'
 import { useAppStore } from './app'
@@ -43,17 +43,18 @@ export const useScanStore = defineStore('scan', () => {
   function bindEvents() {
     if (bound) return
     bound = true
-    EventsOn(EVENT_UPDATE, () => {
+    Events.On(EVENT_UPDATE, () => {
       void refresh()
     })
-    EventsOn(EVENT_STOPPED, (msg: string) => {
+    Events.On(EVENT_STOPPED, (ev) => {
+      const msg = ev.data as string
       scanning.value = false
       if (msg) getMessage().error(`スキャンエラー: ${msg}`)
     })
   }
   function unbindEvents() {
     if (!bound) return
-    EventsOff(EVENT_UPDATE, EVENT_STOPPED)
+    Events.Off(EVENT_UPDATE, EVENT_STOPPED)
     bound = false
   }
 

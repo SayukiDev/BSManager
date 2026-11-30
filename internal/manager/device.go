@@ -1,21 +1,9 @@
 package manager
 
-import bs "github.com/SayukiDev/BasestationApiGo"
+import bs "BSManager/pkg/basestation"
 
 func (m *Manager) syncBSPower() error {
-	var err error
-	if m.powerOn.Load() {
-		err = bs.SetPower(bs.PwrBooting)
-		if err != nil {
-			return err
-		}
-	} else {
-		err = bs.SetPower(bs.PwrSleep)
-		if err != nil {
-			return err
-		}
-	}
-	return nil
+	return bs.SetPower(m.powerOn.Load())
 }
 
 func (m *Manager) GetTrackerCount() int {

@@ -7,7 +7,7 @@ import { useWindowControls } from '../composables/useWindow'
 /** brand=false のときはアイコン・名前を出さない（サイドバー側に表示する場合） */
 withDefaults(defineProps<{ brand?: boolean }>(), { brand: true })
 
-const { isMaximised, minimise, toggleMaximise, hide } = useWindowControls()
+const { isMaximised, minimise, toggleMaximise, close } = useWindowControls()
 </script>
 
 <template>
@@ -33,7 +33,7 @@ const { isMaximised, minimise, toggleMaximise, hide } = useWindowControls()
         type="error"
         style="width: 46px; height: 40px"
         title="閉じる（バックグラウンドで動作を継続。終了はタスクトレイから）"
-        @click="hide"
+        @click="close"
       >
         <template #icon><NIcon :component="CloseOutline" /></template>
       </NButton>

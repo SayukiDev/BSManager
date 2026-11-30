@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { EventsOff, EventsOn } from '../../wailsjs/runtime/runtime'
-import type { service as svc, settings as cfg } from '../../wailsjs/go/models'
+import { Events } from '@wailsio/runtime'
+import type { service as svc, settings as cfg } from '../api/app'
 import * as api from '../api/app'
 import { getMessage } from '../plugins/discrete'
 
@@ -11,7 +11,6 @@ const EVENT_POWER = 'power:changed'
 const POWER_CHANGING_TIMEOUT_MS = 30_000
 const EVENT_SETTINGS = 'settings:changed'
 const EVENT_ERROR = 'app:error'
-const EVENT_READY = 'app:ready'
 
 export const useAppStore = defineStore('app', () => {
   const status = ref<svc.Status | null>(null)
@@ -82,7 +81,27 @@ export const useAppStore = defineStore('app', () => {
     }
     powerStatesLoading.value = true
     try {
-      powerStates.value = (await api.GetPowerState()) ?? {}
+      const next = ((await api.GetPowerState()) ?? {}) as Record<string, string>
+      for (const d of devices.value) {
+        const prev = powerStates.value[d.addr]
+        if (!d.enable && prev !== undefined) next[d.addr] = prev
+      }
+      powerStates.value = next
+    } catch (e) {
+      getMessage().error(api.toError(e))
+    } finally {
+      powerStatesLoading.value = false
+    }
+  }
+
+  async function refreshPowerStateAll() {
+    if (!deviceAddrs.value.length) {
+      powerStates.value = {}
+      return
+    }
+    powerStatesLoading.value = true
+    try {
+      powerStates.value = ((await api.GetPowerStateSome(deviceAddrs.value)) ?? {}) as Record<string, string>
     } catch (e) {
       getMessage().error(api.toError(e))
     } finally {
@@ -134,28 +153,26 @@ export const useAppStore = defineStore('app', () => {
   function bindEvents() {
     if (bound) return
     bound = true
-    EventsOn(EVENT_POWER_CHANGING, (on: boolean) => {
-      beginPowerChanging(on)
+    Events.On(EVENT_POWER_CHANGING, (ev) => {
+      beginPowerChanging(ev.data as boolean)
     })
-    EventsOn(EVENT_POWER, (on: boolean) => {
+    Events.On(EVENT_POWER, (ev) => {
+      const on = ev.data as boolean
       endPowerChanging()
       if (status.value) status.value.powerOn = on
       window.setTimeout(() => void refreshPowerState(), 1500)
     })
-    EventsOn(EVENT_SETTINGS, (c: cfg.Content) => {
-      settings.value = c
+    Events.On(EVENT_SETTINGS, (ev) => {
+      settings.value = ev.data as cfg.Content
       void refreshStatus()
     })
-    EventsOn(EVENT_ERROR, (msg: string) => {
-      getMessage().error(msg)
-    })
-    EventsOn(EVENT_READY, () => {
-      void refreshAll()
+    Events.On(EVENT_ERROR, (ev) => {
+      getMessage().error(ev.data as string)
     })
   }
   function unbindEvents() {
     if (!bound) return
-    EventsOff(EVENT_POWER_CHANGING, EVENT_POWER, EVENT_SETTINGS, EVENT_ERROR, EVENT_READY)
+    Events.Off(EVENT_POWER_CHANGING, EVENT_POWER, EVENT_SETTINGS, EVENT_ERROR)
     endPowerChanging()
     bound = false
   }
@@ -216,6 +233,7 @@ export const useAppStore = defineStore('app', () => {
     refreshStatus,
     refreshSettings,
     refreshPowerState,
+    refreshPowerStateAll,
     refreshAll,
     startPolling,
     stopPolling,

@@ -1,19 +1,15 @@
 {
 	"fixed": {
-		"file_version": "{{.Info.ProductVersion}}",
-		"product_version": "{{.Info.ProductVersion}}"
+		"file_version": "0.0.1"
 	},
 	"info": {
-		"0000": {
-			"ProductVersion": "{{.Info.ProductVersion}}",
-			"CompanyName": "{{.Info.CompanyName}}",
-			"FileDescription": "{{.Info.ProductName}}",
-			"FileVersion": "{{.Info.ProductVersion}}",
-			"InternalName": "{{.Name}}",
-			"OriginalFilename": "{{.Name}}.exe",
-			"LegalCopyright": "{{.Info.Copyright}}",
-			"ProductName": "{{.Info.ProductName}}",
-			"Comments": "{{.Info.Comments}}"
+		"0409": {
+			"ProductVersion": "0.0.1",
+			"CompanyName": "SayukiDev",
+			"FileDescription": "SteamVR の起動状態に合わせて Lighthouse ベースステーションの電源を管理するツール",
+			"LegalCopyright": "Copyright © 2026 SayukiDev",
+			"ProductName": "BSManager",
+			"Comments": "SteamVR の起動状態に合わせて Lighthouse ベースステーションの電源を管理するツール"
 		}
 	}
 }

@@ -19,8 +19,8 @@
     "src/**/*.d.ts",
     "src/**/*.tsx",
     "src/**/*.vue",
-    "wailsjs/**/*.ts",
-    "wailsjs/**/*.d.ts"
+    "bindings/**/*.ts",
+    "bindings/**/*.d.ts"
   ],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

@@ -3,10 +3,10 @@
 ####
 ## BSManager 用 NSIS インストーラー定義
 ##
-## `wails build -nsis` で wails_tools.nsh が wails.json の info から自動生成され、
-## 下記の INFO_* が未定義ならそこから補完されます。
+## `wails3 package` で実行されます。wails_tools.nsh は build/config.yml の info から
+## `wails3 task common:update:build-assets` で再生成でき、下記の INFO_* が未定義ならそこから補完されます。
 ## 手動でビルドする場合:
-##   makensis -DARG_WAILS_AMD64_BINARY=..\..\bin\BSManager.exe project.nsi
+##   makensis -DARG_WAILS_AMD64_BINARY=..\..\..\bin\BSManager.exe project.nsi
 ####
 
 ## 既定値を上書きしたい場合はここで定義する（wails_tools.nsh より前）
@@ -74,13 +74,13 @@ SetCompressor /SOLID lzma
 #!finalize 'signtool sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 "%1"'
 
 Name "${INFO_PRODUCTNAME}"
-OutFile "..\..\bin\${INFO_PROJECTNAME}-${ARCH}-installer.exe"
+OutFile "..\..\..\bin\${INFO_PROJECTNAME}-${ARCH}-installer.exe"
 InstallDir "$PROGRAMFILES64\${INFO_PRODUCTNAME}"
 InstallDirRegKey HKLM "${UNINST_KEY}" "InstallLocation"
 ShowInstDetails show
 ShowUninstDetails show
 
-## 実行中の BSManager を終了させる（SingleInstanceLock のため上書きに失敗しないように）
+## 実行中の BSManager を終了させる（SingleInstance のため上書きに失敗しないように）
 !macro closeRunningApp
     nsExec::ExecToStack 'taskkill /IM "${PRODUCT_EXECUTABLE}" /F'
     Pop $0

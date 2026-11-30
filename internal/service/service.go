@@ -3,14 +3,16 @@ package service
 import (
 	"BSManager/internal/manager"
 	"BSManager/log"
+	bs "BSManager/pkg/basestation"
 	"BSManager/settings"
 	"sync"
 	"sync/atomic"
 	"time"
 
-	bs "github.com/SayukiDev/BasestationApiGo"
 	"go.uber.org/zap"
 )
+
+const warmupScan = 10 * time.Second
 
 type Service struct {
 	M    *manager.Manager
@@ -24,13 +26,16 @@ type Service struct {
 }
 
 func NewService(sets *settings.Settings) *Service {
-	bs.SetDeviceControl(sets.GetContent().EnabledAddrs())
-	return &Service{
+	s := &Service{
 		M:             manager.NewManager(sets),
 		Sets:          sets,
 		onScanUpdate:  func() {},
 		onScanStopped: func(error) {},
 	}
+	bs.SetDeviceControl(sets.GetContent().EnabledAddrs())
+	bs.SetOnScanUpdate(func() { s.onScanUpdate() })
+	bs.SetOnScanStopped(s.handleScanStopped)
+	return s
 }
 
 func (s *Service) SetOnStatusChanged(f func(bool)) {
@@ -47,15 +52,12 @@ func (s *Service) Start() error {
 		log.Info("setup is not completed, manager is not started")
 		return nil
 	}
-	// Scan 10 sec to avoid trouble
-	go func() {
-		s.scanning.Store(true)
-		err := bs.ScanningWithTimeout(10 * time.Second)
-		if err != nil {
+	if s.scanning.CompareAndSwap(false, true) {
+		if err := bs.Scanning(warmupScan); err != nil {
+			s.scanning.Store(bs.IsScanning())
 			log.Error("scan failed", zap.Error(err))
 		}
-		s.scanning.Store(false)
-	}()
+	}
 	return s.M.Start()
 }
 
@@ -69,10 +71,10 @@ func (s *Service) Restart() error {
 }
 
 func (s *Service) Shutdown(timeout time.Duration) {
-	s.Stop()
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
+		s.Stop()
 		if err := bs.StopScanning(); err != nil {
 			log.Warn("stop scanning error", zap.Error(err))
 		}
