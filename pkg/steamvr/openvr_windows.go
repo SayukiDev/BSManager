@@ -4,88 +4,70 @@ package steamvr
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
 	"sync"
-	"syscall"
-	"unsafe"
 
-	"github.com/ebitengine/purego"
-)
-
-const (
-	appBackground   int32 = 3
-	initNoServer    int32 = 121
-	systemFnTable         = "FnTable:IVRSystem_022"
-	maxDevices            = 64
-	fnActivityLevel       = 15
-	fnDeviceClass         = 19
-	fnIsConnected         = 20
-	fnTableEntries        = fnIsConnected + 1
-	classHMD        int32 = 1
-	classControl    int32 = 2
-	classTracker    int32 = 3
-	classReference  int32 = 4
-	levelStandby    int32 = 3
+	"github.com/SayukiDev/openvr-go/openvr"
 )
 
 var (
-	mu                    sync.Mutex
-	loaded                bool
-	vrInitInternal        func(code *int32, appType int32) uintptr
-	vrShutdownInternal    func()
-	vrGetGenericInterface func(version string, code *int32) unsafe.Pointer
+	mu     sync.Mutex
+	loaded bool
 )
 
-func query() (Devices, error) {
+func session(appType openvr.EVRApplicationType, fn func() error) error {
 	mu.Lock()
 	defer mu.Unlock()
 	if err := load(); err != nil {
-		return Devices{}, err
+		return err
 	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 
-	var code int32
-	vrInitInternal(&code, appBackground)
-	if code == initNoServer {
-		return Devices{}, ErrNotRunning
+	if err := openvr.Init(appType); err != nil {
+		if errors.Is(err, openvr.VRInitErrorInitNoServerForBackgroundApp) {
+			return ErrNotRunning
+		}
+		return fmt.Errorf("steamvr: init: %w", err)
 	}
-	if code != 0 {
-		return Devices{}, fmt.Errorf("steamvr: init error %d", code)
-	}
-	defer vrShutdownInternal()
+	defer openvr.Shutdown()
+	return fn()
+}
 
-	table := vrGetGenericInterface(systemFnTable, &code)
-	if code != 0 || table == nil {
-		return Devices{}, fmt.Errorf("steamvr: system interface error %d", code)
-	}
-	fns := (*[fnTableEntries]uintptr)(table)
-
+func query() (Devices, error) {
 	var d Devices
-	for i := uintptr(0); i < maxDevices; i++ {
-		connected, _, _ := purego.SyscallN(fns[fnIsConnected], i)
-		if byte(connected) == 0 {
-			continue
+	err := session(openvr.VRApplicationBackground, func() error {
+		sys := openvr.VRSystem()
+		if sys == nil {
+			return errors.New("steamvr: system interface is not available")
 		}
-		class, _, _ := purego.SyscallN(fns[fnDeviceClass], i)
-		switch int32(class) {
-		case classHMD:
-			level, _, _ := purego.SyscallN(fns[fnActivityLevel], i)
-			if int32(level) == levelStandby {
-				d.StandbyHMDs++
-			} else {
-				d.HMDs++
+		for i := openvr.TrackedDeviceIndex(0); i < openvr.MaxTrackedDeviceCount; i++ {
+			if !sys.IsTrackedDeviceConnected(i) {
+				continue
 			}
-		case classControl:
-			d.Controllers++
-		case classTracker:
-			d.Trackers++
-		case classReference:
-			d.References++
+			switch sys.GetTrackedDeviceClass(i) {
+			case openvr.TrackedDeviceClassHMD:
+				if sys.GetTrackedDeviceActivityLevel(i) == openvr.DeviceActivityLevelStandby {
+					d.StandbyHMDs++
+				} else {
+					d.HMDs++
+				}
+			case openvr.TrackedDeviceClassController:
+				d.Controllers++
+			case openvr.TrackedDeviceClassGenericTracker:
+				d.Trackers++
+			case openvr.TrackedDeviceClassTrackingReference:
+				d.References++
+			}
 		}
+		return nil
+	})
+	if err != nil {
+		return Devices{}, err
 	}
 	return d, nil
 }
@@ -98,22 +80,12 @@ func load() error {
 	if err != nil {
 		return err
 	}
-	h, err := syscall.LoadLibrary(path)
-	if err != nil {
+	if err := openvr.SetLibraryPath(path); err != nil {
 		return fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
-	procs := make(map[string]uintptr, 3)
-	for _, name := range []string{"VR_InitInternal", "VR_ShutdownInternal", "VR_GetGenericInterface"} {
-		p, err := syscall.GetProcAddress(h, name)
-		if err != nil {
-			_ = syscall.FreeLibrary(h)
-			return fmt.Errorf("%w: %s: %v", ErrUnavailable, name, err)
-		}
-		procs[name] = p
+	if err := openvr.Load(); err != nil {
+		return fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
-	purego.RegisterFunc(&vrInitInternal, procs["VR_InitInternal"])
-	purego.RegisterFunc(&vrShutdownInternal, procs["VR_ShutdownInternal"])
-	purego.RegisterFunc(&vrGetGenericInterface, procs["VR_GetGenericInterface"])
 	loaded = true
 	return nil
 }

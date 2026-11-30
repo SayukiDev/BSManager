@@ -1,3 +1,5 @@
+github.com/SayukiDev/openvr-go v0.0.0-20261130125559-d78287996eac h1:tz+SS6VRYxDbFI/LJu9GQCqPRhpIZ+QYwmOQnfBOfDA=
+github.com/SayukiDev/openvr-go v0.0.0-20261130125559-d78287996eac/go.mod h1:H1+qLN+ixv+BwqMW52sdDMhxeLXtAOYFHjnL62yKlb0=
 github.com/adrg/xdg v0.5.3 h1:xRnxJXne7+oWDatRhR1JLnvuccuIeCoBu2rtuLqQB78=
 github.com/adrg/xdg v0.5.3/go.mod h1:nlTsY+NNiCBGCK2tpm09vRqfVzrc2fLmXGpBLF0zlTQ=
 github.com/coder/websocket v1.8.14 h1:9L0p0iKiNOibykf283eHkKUHHrpG7f65OE3BhhO7v9g=
