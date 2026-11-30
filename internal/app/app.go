@@ -5,6 +5,7 @@ import (
 	"BSManager/log"
 	"context"
 	"io/fs"
+	"os"
 	"sync"
 	"time"
 
@@ -48,7 +49,10 @@ func Run(svc *service.Service, assets fs.FS, trayIcon []byte) error {
 		OnShutdown: a.shutdown,
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: singleInstanceID,
-			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
+			OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
+				if isBackground(data.Args) {
+					return
+				}
 				a.showWindow()
 			},
 		},
@@ -72,7 +76,9 @@ func Run(svc *service.Service, assets fs.FS, trayIcon []byte) error {
 	})
 
 	a.startTray(trayIcon)
-	a.showWindow()
+	if !isBackground(os.Args[1:]) {
+		a.showWindow()
+	}
 	return a.app.Run()
 }
 

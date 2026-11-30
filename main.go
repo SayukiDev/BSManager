@@ -6,7 +6,9 @@ import (
 	"BSManager/log"
 	"BSManager/settings"
 	"embed"
+	"os"
 	"path/filepath"
+	"slices"
 
 	"go.uber.org/zap"
 )
@@ -18,6 +20,12 @@ var assets embed.FS
 var trayIcon []byte
 
 func main() {
+	if slices.Contains(os.Args[1:], service.SteamVRLaunchArg) {
+		if err := app.StartBackground(); err != nil {
+			os.Exit(1)
+		}
+		return
+	}
 	dir, err := settings.DefaultDir()
 	if err != nil {
 		log.ErrorE("config dir unavailable", zap.Error(err))

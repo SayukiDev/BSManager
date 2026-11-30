@@ -23,3 +23,11 @@ func IsRunning() bool {
 func Query() (Devices, error) {
 	return query()
 }
+
+func AutoLaunch(appKey string) (bool, error) {
+	return autoLaunch(appKey)
+}
+
+func SetAutoLaunch(manifestPath, appKey string, enable bool) error {
+	return setAutoLaunch(manifestPath, appKey, enable)
+}

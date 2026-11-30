@@ -20,6 +20,7 @@ export const useAppStore = defineStore('app', () => {
   /** マネージャーが実機へ電源状態を反映している最中か（power:changing 〜 power:changed の間） */
   const powerChanging = ref(false)
   const loaded = ref(false)
+  const steamVRAutoLaunch = ref(false)
 
   const devices = computed<cfg.BaseStation[]>(() => settings.value?.devices ?? [])
   const deviceAddrs = computed(() => devices.value.map((d) => d.addr))
@@ -216,6 +217,25 @@ export const useAppStore = defineStore('app', () => {
     await refreshSettings()
   }
 
+  async function refreshSteamVRAutoLaunch() {
+    try {
+      steamVRAutoLaunch.value = await api.GetSteamVRAutoLaunch()
+    } catch (e) {
+      console.error('GetSteamVRAutoLaunch failed', e)
+    }
+  }
+
+  async function setSteamVRAutoLaunch(enable: boolean) {
+    try {
+      await api.SetSteamVRAutoLaunch(enable)
+    } catch (e) {
+      getMessage().error(api.toError(e))
+      throw e
+    } finally {
+      await refreshSteamVRAutoLaunch()
+    }
+  }
+
   return {
     status,
     settings,
@@ -244,6 +264,9 @@ export const useAppStore = defineStore('app', () => {
     setDevices,
     setPowerSome,
     saveSettings,
+    steamVRAutoLaunch,
+    refreshSteamVRAutoLaunch,
+    setSteamVRAutoLaunch,
     deviceIsOn,
   }
 })

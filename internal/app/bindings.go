@@ -77,3 +77,11 @@ func (a *App) GetScanedBaseStations() []service.BaseStation {
 func (a *App) OpenLogDir() error {
 	return a.app.Env.OpenFileManager(filepath.Dir(a.svc.GetLogPath()), false)
 }
+
+func (a *App) GetSteamVRAutoLaunch() (bool, error) {
+	return a.svc.GetSteamVRAutoLaunch()
+}
+
+func (a *App) SetSteamVRAutoLaunch(enable bool) error {
+	return a.svc.SetSteamVRAutoLaunch(enable)
+}

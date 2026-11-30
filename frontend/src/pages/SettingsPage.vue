@@ -95,7 +95,22 @@ async function save() {
   }
 }
 
+const autoLaunchBusy = ref(false)
+
+async function toggleAutoLaunch(enable: boolean) {
+  autoLaunchBusy.value = true
+  try {
+    await app.setSteamVRAutoLaunch(enable)
+    getMessage().success(enable ? 'SteamVR と一緒に起動するようにしました' : 'SteamVR との同時起動を解除しました')
+  } catch {
+    /* ストア側でトースト済み */
+  } finally {
+    autoLaunchBusy.value = false
+  }
+}
+
 onMounted(async () => {
+  void app.refreshSteamVRAutoLaunch()
   try {
     logPath.value = await api.GetLogPath()
   } catch {
@@ -141,6 +156,17 @@ onMounted(async () => {
               <template #suffix>秒</template>
             </NInputNumber>
           </NFormItem>
+        </NFlex>
+      </NCard>
+
+      <NCard title="起動">
+        <NFlex vertical :size="12">
+          <NFormItem label="SteamVR と一緒に起動">
+            <NSwitch :value="app.steamVRAutoLaunch" :loading="autoLaunchBusy" @update:value="toggleAutoLaunch" />
+          </NFormItem>
+          <NText :depth="3" style="font-size: 12px">
+            SteamVR の起動時に BSManager をバックグラウンドで起動します。切り替えはすぐに反映されます
+          </NText>
         </NFlex>
       </NCard>
 
