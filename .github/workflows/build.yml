@@ -34,6 +34,29 @@ jobs:
             exit 1
           fi
 
+      - name: Set version
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ($env:VERSION -notmatch '^v?(\d+\.\d+\.\d+)(-[0-9A-Za-z.-]+)?$') { throw "version must look like v1.2.3, got '$env:VERSION'" }
+          $v = $Matches[1]
+          $edits = @(
+            @{ File = 'build/config.yml'; Pattern = '(?m)^(\s+version:\s*)"[^"]*"' },
+            @{ File = 'build/windows/info.json'; Pattern = '("file_version":\s*)"[^"]*"' },
+            @{ File = 'build/windows/info.json'; Pattern = '("ProductVersion":\s*)"[^"]*"' },
+            @{ File = 'build/windows/nsis/wails_tools.nsh'; Pattern = '(?m)^(\s*!define INFO_PRODUCTVERSION\s+)"[^"]*"' },
+            @{ File = 'build/windows/wails.exe.manifest'; Pattern = '(<assemblyIdentity type="win32" name="dev\.sayuki\.bsmanager" version=)"[^"]*"' }
+          )
+          foreach ($e in $edits) {
+            $path = Join-Path $PWD $e.File
+            $text = [IO.File]::ReadAllText($path)
+            $re = [regex]$e.Pattern
+            if ($re.Matches($text).Count -ne 1) { throw "version pattern must match exactly once in $($e.File)" }
+            [IO.File]::WriteAllText($path, $re.Replace($text, "`${1}`"$v`""))
+          }
+          "version set to $v"
+
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
