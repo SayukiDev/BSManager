@@ -10,13 +10,13 @@ import (
 const trackerDetectTimeout = time.Second
 
 type Status struct {
-	Setuped        bool     `json:"setuped"`
-	PowerOn        bool     `json:"powerOn"`
-	FollowSteamVR  bool     `json:"followSteamVR"`
-	SteamVRRunning bool     `json:"steamVRRunning"`
-	ManagerRunning bool     `json:"managerRunning"`
-	TrackerCount   int      `json:"trackerCount"`
-	HMDConnected   bool     `json:"hmdConnected"`
+	Setuped        bool                   `json:"setuped"`
+	PowerOn        bool                   `json:"powerOn"`
+	FollowSteamVR  bool                   `json:"followSteamVR"`
+	SteamVRRunning bool                   `json:"steamVRRunning"`
+	ManagerRunning bool                   `json:"managerRunning"`
+	TrackerCount   int                    `json:"trackerCount"`
+	HMDConnected   bool                   `json:"hmdConnected"`
 	Devices        []settings.BaseStation `json:"devices"`
 }
 
