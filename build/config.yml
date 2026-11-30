@@ -4,7 +4,7 @@ info:
   companyName: "SayukiDev"
   productName: "BSManager"
   productIdentifier: "dev.sayuki.bsmanager"
-  description: "SteamVR の起動状態に合わせて Lighthouse ベースステーションの電源を管理するツール"
+  description: "BSManager"
   copyright: "Copyright © 2026 SayukiDev"
   comments: "SteamVR の起動状態に合わせて Lighthouse ベースステーションの電源を管理するツール"
   version: "0.0.1"
