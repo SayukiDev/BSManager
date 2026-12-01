@@ -46,6 +46,9 @@ func Run(svc *service.Service, assets fs.FS, trayIcon []byte) error {
 		Windows: application.WindowsOptions{
 			DisableQuitOnLastWindowClosed: true,
 		},
+		Linux: application.LinuxOptions{
+			DisableQuitOnLastWindowClosed: true,
+		},
 		OnShutdown: a.shutdown,
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: singleInstanceID,

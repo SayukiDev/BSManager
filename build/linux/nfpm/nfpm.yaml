@@ -1,0 +1,43 @@
+# https://nfpm.goreleaser.com
+name: "bsmanager"
+arch: ${GOARCH}
+platform: "linux"
+version: "0.0.1"
+section: "utils"
+priority: "optional"
+maintainer: "SayukiDev"
+description: "Lighthouse base station power manager for SteamVR"
+vendor: "SayukiDev"
+homepage: "https://github.com/SayukiDev/BSManager"
+license: "AGPL-3.0-only"
+release: "1"
+
+contents:
+  - src: "./bin/BSManager"
+    dst: "/usr/bin/BSManager"
+  - src: "./build/linux/icon.png"
+    dst: "/usr/share/icons/hicolor/128x128/apps/BSManager.png"
+  - src: "./build/linux/BSManager.desktop"
+    dst: "/usr/share/applications/BSManager.desktop"
+
+# GTK4 + WebKitGTK 6.0 (Ubuntu 24.04+ / Debian 13+)
+depends:
+  - libgtk-4-1
+  - libwebkitgtk-6.0-4
+  - bluez
+
+overrides:
+  rpm:
+    depends:
+      - gtk4
+      - webkitgtk6.0
+      - bluez
+  archlinux:
+    depends:
+      - gtk4
+      - webkitgtk-6.0
+      - bluez
+
+scripts:
+  postinstall: "./build/linux/nfpm/scripts/postinstall.sh"
+  postremove: "./build/linux/nfpm/scripts/postinstall.sh"

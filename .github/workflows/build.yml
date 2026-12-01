@@ -19,13 +19,12 @@ env:
   WAILS_VERSION: v3.0.0
 
 jobs:
-  build:
-    runs-on: windows-latest
+  check:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - name: Check tag is unused
-        shell: bash
         env:
           VERSION: ${{ inputs.version }}
         run: |
@@ -33,6 +32,12 @@ jobs:
             echo "::error::tag $VERSION already exists"
             exit 1
           fi
+
+  windows:
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
 
       - name: Set version
         shell: pwsh
@@ -112,6 +117,107 @@ jobs:
           Copy-Item bin/BSManager-amd64-installer.exe, LICENSE, README.md "dist/$name"
           Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip"
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*.zip
+          if-no-files-found: error
+
+  linux:
+    needs: check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ ! "$VERSION" =~ ^v?([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::version must look like v1.2.3, got '$VERSION'"
+            exit 1
+          fi
+          v="${BASH_REMATCH[1]}"
+          for f in build/config.yml build/linux/nfpm/nfpm.yaml; do
+            if [ "$(grep -cE '^\s*version:\s*"[^"]*"' "$f")" != 1 ]; then
+              echo "::error::version pattern must match exactly once in $f"
+              exit 1
+            fi
+            sed -i -E "s/^(\s*version:\s*)\"[^\"]*\"/\1\"$v\"/" "$f"
+          done
+          echo "version set to $v"
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Wails CLI
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
+
+      - name: Generate bindings
+        run: wails3 generate bindings -clean=true -ts -i
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Go vet
+        run: go vet ./...
+
+      - name: Go test
+        run: go test ./...
+
+      - name: Build
+        run: wails3 package
+
+      - name: Package
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          ls -l bin
+          name="BSManager-$VERSION-linux-amd64"
+          mkdir -p dist
+          for ext in deb rpm pkg.tar.zst; do
+            if [ ! -f "bin/BSManager.$ext" ]; then
+              echo "::error::bin/BSManager.$ext was not generated"
+              exit 1
+            fi
+            cp "bin/BSManager.$ext" "dist/$name.$ext"
+          done
+          mkdir "dist/$name"
+          cp bin/BSManager LICENSE README.md "dist/$name"
+          tar -C dist -czf "dist/$name.tar.gz" "$name"
+          rm -r "dist/$name"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.version }}
@@ -119,4 +225,4 @@ jobs:
           prerelease: ${{ inputs.prerelease }}
           generate_release_notes: true
           fail_on_unmatched_files: true
-          files: dist/*.zip
+          files: dist/*

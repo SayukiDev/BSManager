@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=BSManager
+Comment=Lighthouse base station power manager
+Comment[ja]=SteamVR の起動状態に合わせて Lighthouse ベースステーションの電源を管理するツール
+Exec=BSManager
+Icon=BSManager
+Terminal=false
+Categories=Utility;
+StartupWMClass=BSManager

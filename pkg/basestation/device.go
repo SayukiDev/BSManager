@@ -199,7 +199,7 @@ func dial(addr string) (*conn, error) {
 
 	var target bluetooth.Address
 	target.Set(addr)
-	dev, err := adapter.Connect(target, bluetooth.ConnectionParams{})
+	dev, err := connect(addr, target)
 	if err != nil {
 		return nil, err
 	}

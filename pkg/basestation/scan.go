@@ -26,6 +26,7 @@ var (
 	scanDone      chan struct{}
 	scanTimer     *time.Timer
 	found         = map[string]DeviceInfo{}
+	sought        = map[string]chan struct{}{}
 	onScanUpdate  = func() {}
 	onScanStopped = func(error) {}
 )
@@ -143,6 +144,7 @@ func onScanResult(r bluetooth.ScanResult, notify chan<- struct{}) {
 	if r.AdvertisementPayload == nil {
 		return
 	}
+	sighted(normalize(r.Address.String()))
 	name := r.LocalName()
 	if !isBaseStationName(name) {
 		return
@@ -154,6 +156,34 @@ func onScanResult(r bluetooth.ScanResult, notify chan<- struct{}) {
 	select {
 	case notify <- struct{}{}:
 	default:
+	}
+}
+
+// seek は addr のアドバタイズを受信したときに閉じられるチャネルを返す。
+// 使い終わったら cancel を呼ぶこと。
+func seek(addr string) (seen <-chan struct{}, cancel func()) {
+	ch := make(chan struct{})
+	scanMu.Lock()
+	sought[addr] = ch
+	scanMu.Unlock()
+	return ch, func() {
+		scanMu.Lock()
+		if sought[addr] == ch {
+			delete(sought, addr)
+		}
+		scanMu.Unlock()
+	}
+}
+
+func sighted(addr string) {
+	scanMu.Lock()
+	ch, ok := sought[addr]
+	if ok {
+		delete(sought, addr)
+	}
+	scanMu.Unlock()
+	if ok {
+		close(ch)
 	}
 }
 

@@ -4,6 +4,7 @@ import (
 	"BSManager/internal/app"
 	"BSManager/internal/service"
 	"BSManager/log"
+	"BSManager/pkg/steamvr"
 	"BSManager/settings"
 	"embed"
 	"os"
@@ -16,10 +17,10 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
-//go:embed build/windows/icon.ico
-var trayIcon []byte
-
 func main() {
+	if steamvr.Helper(os.Args[1:]) {
+		return
+	}
 	if slices.Contains(os.Args[1:], service.SteamVRLaunchArg) {
 		if err := app.StartBackground(); err != nil {
 			os.Exit(1)

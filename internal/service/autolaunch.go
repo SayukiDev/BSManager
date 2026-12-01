@@ -25,7 +25,8 @@ type vrManifest struct {
 type vrApplication struct {
 	AppKey             string                       `json:"app_key"`
 	LaunchType         string                       `json:"launch_type"`
-	BinaryPathWindows  string                       `json:"binary_path_windows"`
+	BinaryPathWindows  string                       `json:"binary_path_windows,omitempty"`
+	BinaryPathLinux    string                       `json:"binary_path_linux,omitempty"`
 	Arguments          string                       `json:"arguments"`
 	IsDashboardOverlay bool                         `json:"is_dashboard_overlay"`
 	Strings            map[string]map[string]string `json:"strings"`
@@ -61,26 +62,29 @@ func writeSteamVRManifest() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	data, err := json.MarshalIndent(vrManifest{
-		Source: "builtin",
-		Applications: []vrApplication{{
-			AppKey:             steamVRAppKey,
-			LaunchType:         "binary",
-			BinaryPathWindows:  exe,
-			Arguments:          SteamVRLaunchArg,
-			IsDashboardOverlay: true,
-			Strings: map[string]map[string]string{
-				"en_us": {
-					"name":        "BSManager",
-					"description": "Lighthouse base station power manager",
-				},
-			},
-		}},
-	}, "", "  ")
-	if err != nil {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	app := vrApplication{
+		AppKey:             steamVRAppKey,
+		LaunchType:         "binary",
+		Arguments:          SteamVRLaunchArg,
+		IsDashboardOverlay: true,
+		Strings: map[string]map[string]string{
+			"en_us": {
+				"name":        "BSManager",
+				"description": "Lighthouse base station power manager",
+			},
+		},
+	}
+	if err := setLaunchBinary(&app, dir, exe); err != nil {
+		return "", err
+	}
+	data, err := json.MarshalIndent(vrManifest{
+		Source:       "builtin",
+		Applications: []vrApplication{app},
+	}, "", "  ")
+	if err != nil {
 		return "", err
 	}
 	path := filepath.Join(dir, steamVRManifestName)

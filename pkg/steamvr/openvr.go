@@ -1,4 +1,4 @@
-//go:build windows
+//go:build windows || linux
 
 package steamvr
 
@@ -91,7 +91,7 @@ func load() error {
 }
 
 func libraryPath() (string, error) {
-	base, err := os.UserCacheDir()
+	base, err := vrPathDir()
 	if err != nil {
 		return "", fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
@@ -106,7 +106,7 @@ func libraryPath() (string, error) {
 		return "", fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
 	for _, r := range paths.Runtime {
-		p := filepath.Join(r, "bin", "win64", "openvr_api.dll")
+		p := filepath.Join(r, "bin", libraryDir, libraryName)
 		if _, err := os.Stat(p); err == nil {
 			return p, nil
 		}

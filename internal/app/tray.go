@@ -2,6 +2,7 @@ package app
 
 import (
 	"BSManager/log"
+	"runtime"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -22,7 +23,12 @@ func (a *App) startTray(icon []byte) {
 
 	tray := a.app.SystemTray.New()
 	tray.SetIcon(icon)
+	tray.SetLabel(appName)
 	tray.SetTooltip(appName)
 	tray.SetMenu(menu)
 	tray.OnDoubleClick(a.showWindow)
+	if runtime.GOOS == "linux" {
+		// StatusNotifierItem にはダブルクリックの通知がないため、クリックで開く
+		tray.OnClick(a.showWindow)
+	}
 }

@@ -1,4 +1,4 @@
-//go:build !windows
+//go:build !windows && !linux
 
 package steamvr
 
@@ -12,4 +12,8 @@ func autoLaunch(string) (bool, error) {
 
 func setAutoLaunch(string, string, bool) error {
 	return ErrUnavailable
+}
+
+func Helper([]string) bool {
+	return false
 }
