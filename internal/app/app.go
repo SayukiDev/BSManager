@@ -124,6 +124,9 @@ func (a *App) showWindow() {
 		Frameless: true,
 		URL:       "/",
 	})
+	w.RegisterHook(events.Common.WindowClosing, func(*application.WindowEvent) {
+		releaseWebview(w)
+	})
 	w.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
 		log.Info("window closed, running in background")
 	})

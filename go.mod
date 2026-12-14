@@ -3,7 +3,7 @@ module BSManager
 go 1.26.0
 
 require (
-	github.com/SayukiDev/openvr-go v0.0.0-20261130125559-d78287996eac
+	github.com/SayukiDev/openvr-go v0.0.0-20261201040436-126c3beae05f
 	github.com/godbus/dbus/v5 v5.2.2
 	github.com/wailsapp/wails/v3 v3.0.0
 	go.uber.org/zap v1.28.0
